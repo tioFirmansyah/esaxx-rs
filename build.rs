@@ -1,28 +1,13 @@
 #[cfg(feature = "cpp")]
 #[cfg(not(target_os = "macos"))]
 fn main() {
-    let mut build = cc::Build::new();
-    build
+    cc::Build::new()
         .cpp(true)
         .flag("-std=c++11")
+        .static_crt(false) // Use dynamic runtime to match ort_sys
         .file("src/esaxx.cpp")
-        .include("src");
-
-    // ========== BEGIN PATCH FOR KOKORO ONNX RUNTIME ==========
-    // Force dynamic runtime (/MD) on Windows MSVC for compatibility with ONNX Runtime
-    #[cfg(all(target_os = "windows", target_env = "msvc"))]
-    {
-        build.flag("/MD");
-        println!("cargo:warning=🔧 esaxx-rs: Using /MD runtime for ONNX Runtime compatibility");
-    }
-
-    #[cfg(not(all(target_os = "windows", target_env = "msvc")))]
-    {
-        build.static_crt(true);
-    }
-    // ========== END PATCH ==========
-
-    build.compile("esaxx");
+        .include("src")
+        .compile("esaxx");
 }
 
 #[cfg(feature = "cpp")]
@@ -32,7 +17,7 @@ fn main() {
         .cpp(true)
         .flag("-std=c++11")
         .flag("-stdlib=libc++")
-        .static_crt(true)
+        .static_crt(false) // Use dynamic runtime to match ort_sys
         .file("src/esaxx.cpp")
         .include("src")
         .compile("esaxx");
